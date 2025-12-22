@@ -19,6 +19,10 @@ services:
     env_file:
       - .env
     
+    # 호스트의 MariaDB에 접근하기 위한 설정
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    
     # 볼륨 마운트
     volumes:
       # 로그 디렉토리
@@ -60,10 +64,10 @@ services:
     networks:
       - trading-network
     
-    # 의존성
-    depends_on:
-      mysql:
-        condition: service_healthy
+    # 의존성 (로컬 MySQL 사용 시 제거)
+    # depends_on:
+    #   mysql:
+    #     condition: service_healthy
     
     # 로깅
     logging:
@@ -72,33 +76,33 @@ services:
         max-size: "10m"
         max-file: "3"
 
-  # MySQL Database
-  mysql:
-    image: mysql:8.0
-    container_name: upbit-mysql
-    environment:
-      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-trading123!}
-      - MYSQL_DATABASE=trading
-      - MYSQL_USER=${MYSQL_USER:-upbit}
-      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-upbit123!}
-      - TZ=Asia/Seoul
-    volumes:
-      - mysql-data:/var/lib/mysql
-      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-    ports:
-      - "3306:3306"
-    networks:
-      - trading-network
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-trading123!}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    command:
-      - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_unicode_ci
-      - --default-authentication-plugin=mysql_native_password
+  # MySQL Database (로컬 MySQL 사용 시 주석 처리)
+  # mysql:
+  #   image: mysql:8.0
+  #   container_name: upbit-mysql
+  #   environment:
+  #     MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-trading123!}
+  #     MYSQL_DATABASE: trading
+  #     MYSQL_USER: ${MYSQL_USER:-upbit}
+  #     MYSQL_PASSWORD: ${MYSQL_PASSWORD:-upbit123!}
+  #     TZ: Asia/Seoul
+  #   volumes:
+  #     - mysql-data:/var/lib/mysql
+  #   ports:
+  #     - "3306:3306"
+  #   networks:
+  #     - trading-network
+  #   restart: unless-stopped
+  #   healthcheck:
+  #     test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-ptrading123!"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #     start_period: 30s
+  #   command:
+  #     - --character-set-server=utf8mb4
+  #     - --collation-server=utf8mb4_unicode_ci
+  #     - --default-authentication-plugin=mysql_native_password
 
   # Prometheus (메트릭 수집 - 선택사항)
   prometheus:

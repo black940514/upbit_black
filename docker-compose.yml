@@ -148,9 +148,9 @@ services:
       - trading-bot
     networks:
       - trading-network
-    # 로그 파일 공유 (웹소켓 로그 스트리밍 등)
+    # 로그 파일 공유 (웹소켓 로그 스트리밍 등) - 읽기/쓰기 가능해야 함
     volumes:
-      - ./logs:/app/logs:ro
+      - ./logs:/app/logs
     ports:
       - "8000:8000"  # 웹 대시보드
     restart: unless-stopped

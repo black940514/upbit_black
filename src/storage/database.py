@@ -1,21 +1,65 @@
-"""Database manager for SQLite"""
+"""Database manager supporting SQLite and MySQL"""
 from typing import List, Optional, Dict, Any
 from datetime import datetime
+import os
+import json
+from pathlib import Path
+
 from sqlalchemy import create_engine, desc
 from sqlalchemy.orm import sessionmaker, Session
-from .models import Base, Trade, Position, SystemState, FibonacciLevel, EntryTrigger, EntryOrder, SafetyState, ExitOrder, DailyPnL, RiskEvent
-import json
+
+from .models import (
+    Base,
+    Trade,
+    Position,
+    SystemState,
+    FibonacciLevel,
+    EntryTrigger,
+    EntryOrder,
+    SafetyState,
+    ExitOrder,
+    DailyPnL,
+    RiskEvent,
+)
 
 
 class Database:
     """Database manager"""
-    
-    def __init__(self, db_path: str = "data/trading.db"):
-        self.db_path = db_path
-        self.engine = create_engine(f'sqlite:///{db_path}', echo=False)
+
+    def __init__(self, db_url: Optional[str] = None):
+        """
+        db_url 우선순위:
+        1) 인자로 전달된 db_url
+        2) 환경변수 DATABASE_URL
+        3) 기본값: sqlite:///data/trading.db
+        """
+        if db_url is None:
+            db_url = os.getenv("DATABASE_URL", "sqlite:///data/trading.db")
+
+        self.db_url = db_url
+
+        if self.db_url.startswith("sqlite:///"):
+            # SQLite 파일 경로 생성
+            db_path = self.db_url.replace("sqlite:///", "")
+            Path(db_path).parent.mkdir(parents=True, exist_ok=True)
+            self.engine = create_engine(self.db_url, echo=False)
+        elif self.db_url.startswith("mysql"):
+            # MySQL 커넥션 풀 설정
+            self.engine = create_engine(
+                self.db_url,
+                echo=False,
+                pool_size=10,
+                max_overflow=20,
+                pool_timeout=30,
+                pool_recycle=3600,
+            )
+        else:
+            # 그 외 URL은 그대로 시도
+            self.engine = create_engine(self.db_url, echo=False)
+
         Base.metadata.create_all(self.engine)
         self.SessionLocal = sessionmaker(bind=self.engine)
-    
+
     def get_session(self) -> Session:
         """Get database session"""
         return self.SessionLocal()

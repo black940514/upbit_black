@@ -33,6 +33,7 @@ RUN pip install --no-cache-dir --timeout=300 -r requirements.txt
 # .dockerignore가 제외하는 것: .venv, __pycache__, .env, logs/, data/ (루트만)
 COPY src/ ./src/
 COPY main.py ./
+COPY dashboard_server.py ./
 COPY config/ ./config/
 COPY README.md ./
 

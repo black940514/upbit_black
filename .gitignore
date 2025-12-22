@@ -47,3 +47,6 @@ dist/
 build/
 *.egg-info/
 
+# allow src/data (needed for docker build/imports)
+!src/data/
+!src/data/**

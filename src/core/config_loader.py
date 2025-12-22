@@ -50,3 +50,8 @@ class Config:
         """Get Upbit secret key"""
         return self.get('upbit.secret_key', '')
 
+
+def load_config(config_path: str = "config/config.yaml") -> Dict[str, Any]:
+    """Load configuration from YAML file and return as dict"""
+    config = Config(config_path)
+    return config._config

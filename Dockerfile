@@ -27,8 +27,11 @@ COPY requirements.txt ./
 # Python 패키지 설치
 RUN pip install --no-cache-dir --timeout=300 -r requirements.txt
 
-# 전체 프로젝트 복사 (.dockerignore 참고)
-COPY . .
+# 프로젝트 파일 복사 (명시적으로)
+COPY src/ ./src/
+COPY main.py ./
+COPY config/ ./config/
+COPY README.md ./
 
 # 패키지를 editable 모드로 설치 (로컬 .venv와 동일하게)
 RUN pip install -e .

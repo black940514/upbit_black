@@ -29,8 +29,8 @@ htmlcov/
 logs/
 *.log
 
-# Data
-data/
+# Data (only root data/, not src/data/)
+/data/
 *.db
 *.db-journal
 

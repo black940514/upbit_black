@@ -26,14 +26,16 @@ COPY requirements.txt .
 # Python 패키지 설치 (타임아웃 증가)
 RUN pip install --no-cache-dir --timeout=300 -r requirements.txt
 
-# 전체 애플리케이션 코드 복사
-COPY . /app/
+# 애플리케이션 코드 복사 (명시적으로)
+COPY src/ /app/src/
+COPY main.py /app/
+COPY config/ /app/config/
 
-# 로그 및 데이터 디렉토리 생성 (이미 있을 수 있으므로 -p)
+# 로그 및 데이터 디렉토리 생성
 RUN mkdir -p /app/logs /app/data /app/killswitch
 
 # __init__.py 확인 (디버깅용)
-RUN ls -la /app/src/ && ls -la /app/src/data/
+RUN ls -la /app/ && ls -la /app/src/ && ls -la /app/src/data/
 
 # 헬스체크 (초기화 시간 충분히 확보)
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \

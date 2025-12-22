@@ -32,10 +32,9 @@ services:
       # Kill switch 파일
       - ./killswitch:/app/killswitch
     
-    # 포트 매핑
+    # 포트 매핑 (헬스체크/메트릭만 노출)
     ports:
       - "8080:8080"  # 헬스체크 & 메트릭
-      - "8000:8000"  # 웹 대시보드
     
     # 재시작 정책
     restart: unless-stopped
@@ -134,6 +133,32 @@ services:
     restart: unless-stopped
     depends_on:
       - prometheus
+
+  # Dashboard (FastAPI 웹 UI)
+  dashboard:
+    image: upbit_black-trading-bot
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: upbit-dashboard
+    command: ["python", "dashboard_server.py"]
+    env_file:
+      - .env
+    depends_on:
+      - trading-bot
+    networks:
+      - trading-network
+    # 로그 파일 공유 (웹소켓 로그 스트리밍 등)
+    volumes:
+      - ./logs:/app/logs:ro
+    ports:
+      - "8000:8000"  # 웹 대시보드
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 networks:
   trading-network:

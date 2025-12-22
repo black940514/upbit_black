@@ -1,0 +1,42 @@
+# Trading Configuration Example
+# Copy this file to config.yaml and modify with your settings
+
+# Upbit API keys (Use environment variables or .env file in production)
+upbit:
+  access_key: "YOUR_ACCESS_KEY_HERE"
+  secret_key: "YOUR_SECRET_KEY_HERE"
+
+# Trading mode: "dry_run" or "live"
+trading:
+  mode: "dry_run"  # dry_run: log only, live: execute real orders
+  interval: "minute60"  # candle interval: minute1, minute5, minute60, day, etc.
+  history_count: 200  # number of historical candles to fetch
+  check_interval: 60  # trading check interval in seconds
+  tickers:
+    - "KRW-BTC"
+    - "KRW-ETH"
+
+# Strategy configuration
+strategy:
+  name: "MovingAverageCrossStrategy"
+  params:
+    short_window: 5
+    long_window: 20
+    order_amount: 10000  # order amount in KRW
+
+# Risk management
+risk:
+  max_position_size: 1000000  # maximum position size in KRW
+  max_daily_loss: 100000  # maximum daily loss in KRW
+  min_order_amount: 5000  # minimum order amount in KRW
+
+# Database
+database:
+  path: "data/trading.db"
+
+# Logging
+logging:
+  dir: "logs"
+  file: "trading.log"
+  level: "INFO"
+

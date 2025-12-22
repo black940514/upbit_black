@@ -1,0 +1,61 @@
+# Docker ignore
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment
+.env
+.env.local
+*.env
+
+# Logs
+logs/
+*.log
+
+# Data
+data/
+*.db
+*.db-journal
+
+# Testing
+.tox/
+.pytest_cache/
+
+# Documentation
+docs/_build/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+
+# Docker
+docker-compose.override.yml
+
+# Backtest results
+backtest_results/
+
+# Monitoring
+monitoring/grafana-data/
+monitoring/prometheus-data/
+

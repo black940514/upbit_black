@@ -1,0 +1,110 @@
+version: '3.8'
+
+services:
+  trading-bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: upbit-trading-bot
+    
+    # 환경변수
+    environment:
+      - UPBIT_ACCESS_KEY=${UPBIT_ACCESS_KEY}
+      - UPBIT_SECRET_KEY=${UPBIT_SECRET_KEY}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - DRY_RUN=${DRY_RUN:-true}
+      - TZ=Asia/Seoul
+    
+    # 환경변수 파일
+    env_file:
+      - .env
+    
+    # 볼륨 마운트
+    volumes:
+      # 로그 디렉토리
+      - ./logs:/app/logs
+      # 데이터 디렉토리 (SQLite DB)
+      - ./data:/app/data
+      # 설정 파일
+      - ./config:/app/config:ro
+      # Kill switch 파일
+      - ./killswitch:/app/killswitch
+    
+    # 포트 매핑
+    ports:
+      - "8080:8080"  # 헬스체크 & 메트릭
+      - "8000:8000"  # 웹 대시보드
+    
+    # 재시작 정책
+    restart: unless-stopped
+    
+    # 헬스체크
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8080/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    
+    # 리소스 제한
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    
+    # 네트워크
+    networks:
+      - trading-network
+    
+    # 로깅
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Prometheus (메트릭 수집 - 선택사항)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    ports:
+      - "9090:9090"
+    networks:
+      - trading-network
+    restart: unless-stopped
+
+  # Grafana (메트릭 시각화 - 선택사항)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    volumes:
+      - grafana-data:/var/lib/grafana
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    ports:
+      - "3000:3000"
+    networks:
+      - trading-network
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+
+networks:
+  trading-network:
+    driver: bridge
+
+volumes:
+  prometheus-data:
+  grafana-data:
+

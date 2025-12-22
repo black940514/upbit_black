@@ -14,7 +14,9 @@ def main():
     setup_json_logger()
     
     # 데이터베이스 연결
-    db = Database("data/trading.db")
+    # - DATABASE_URL 환경변수가 설정되어 있으면 그것을 사용
+    # - 없으면 sqlite:///data/trading.db (기본값) 사용
+    db = Database()
     
     # FastAPI 앱 생성
     app = create_dashboard_app(db)

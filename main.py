@@ -7,19 +7,56 @@ import asyncio
 import signal
 import sys
 from pathlib import Path
+from typing import List
+
+import requests
+
 from src.logging.json_logger import setup_json_logger, get_logger
 from src.monitoring.health_check import get_health_server
 from src.data.realtime_system import RealtimeTradingSystem
 from src.storage.database import Database
+from src.core.config_loader import load_config
 
 
 logger = get_logger(__name__)
+
+
+def get_all_krw_tickers() -> List[str]:
+    """업비트에서 모든 KRW 마켓 조회"""
+    try:
+        url = "https://api.upbit.com/v1/market/all"
+        response = requests.get(url, timeout=10)
+        response.raise_for_status()
+        
+        markets = response.json()
+        krw_tickers = [
+            market['market'] 
+            for market in markets 
+            if market['market'].startswith('KRW-')
+        ]
+        
+        logger.info(
+            "krw_tickers_loaded",
+            extra={"count": len(krw_tickers), "sample": krw_tickers[:5]}
+        )
+        
+        return krw_tickers
+        
+    except Exception as e:
+        logger.error(
+            "failed_to_load_krw_tickers",
+            extra={"error": str(e)},
+            exc_info=True
+        )
+        # 기본값 반환
+        return ['KRW-BTC', 'KRW-ETH', 'KRW-XRP']
 
 
 class TradingBotApplication:
     """Trading Bot Application"""
     
     def __init__(self):
+        self.config = load_config()
         self.health_server = get_health_server(port=8080)
         self.trading_system = None
         self.db = None
@@ -39,11 +76,28 @@ class TradingBotApplication:
             # 헬스체크 서버 시작
             await self.health_server.start()
             
-            # 데이터베이스 초기화
-            self.db = Database("data/trading.db")
+            # 데이터베이스 초기화 (환경변수 DATABASE_URL 사용)
+            self.db = Database()
+            
+            # 감시할 종목 로드
+            ticker_config = self.config.get('trading', {}).get('tickers', 'all')
+            
+            if ticker_config == "all":
+                print("📡 Loading all KRW markets from Upbit...")
+                tickers = get_all_krw_tickers()
+                print(f"✅ Loaded {len(tickers)} KRW markets")
+            elif isinstance(ticker_config, list):
+                tickers = ticker_config
+                print(f"✅ Monitoring {len(tickers)} selected markets: {tickers}")
+            else:
+                logger.warning(
+                    "invalid_ticker_config",
+                    extra={"config": ticker_config}
+                )
+                tickers = ['KRW-BTC', 'KRW-ETH', 'KRW-XRP']
+                print(f"⚠️  Invalid config, using defaults: {tickers}")
             
             # 실시간 거래 시스템 초기화
-            tickers = ['KRW-BTC']  # 설정에서 로드 가능
             self.trading_system = RealtimeTradingSystem(tickers=tickers)
             
             # 실시간 시스템 시작
